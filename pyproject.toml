@@ -1,9 +1,0 @@
-[project]
-name = "ascii-video-player"
-version = "0.1.0"
-description = "Terminal player: video and images as colored ASCII art"
-readme = "README.md"
-requires-python = ">=3.12"
-dependencies = [
-    "opencv-python>=5.0.0.93",
-]
