@@ -10,6 +10,7 @@ from ansi import Ansi
 from settings import Settings
 from terminal import Terminal
 
+# delete
 COLOR_CODES = {ch: f"\033[38;2;{{r}};{{g}};{{b}}m{ch}{Ansi.RESET}" for ch in config.CHARS}
 
 
@@ -19,41 +20,60 @@ def get_term_size():
 
 def scale_frame(frame, terminal_width, terminal_height, settings):
     height, width = frame.shape[:2]
-    rows = max(1, int((terminal_height - config.TERM_MARGIN_ROWS) * settings.scale))
-    cols = max(1, int((terminal_width - config.TERM_MARGIN_COLS) * settings.scale))
+    
+    rows = max(1, int((terminal_height - \
+                       config.TERM_MARGIN_ROWS) * settings.scale))
+    cols = max(1, int((terminal_width - \
+                       config.TERM_MARGIN_COLS) * settings.scale))
+    
     aspect = width / height
+    
     new_cols = min(cols, int(rows * aspect * config.CHAR_ASPECT))
     new_rows = min(rows, int(new_cols / (aspect * config.CHAR_ASPECT)))
+    
     new_cols = max(1, new_cols)
     new_rows = max(1, new_rows)
-    return cv2.resize(frame, (new_cols, new_rows), interpolation=cv2.INTER_LINEAR)
+    
+    return cv2.resize(frame, (new_cols, new_rows), 
+                      interpolation=cv2.INTER_LINEAR)
 
 
 def adjust_frame(small, settings):
     frame = small.astype(np.float32)
+
     if settings.contrast != 1.0:
         frame = (frame - 128.0) * settings.contrast + 128.0
+
     if settings.brightness != 0:
         frame = frame + settings.brightness
+
     if settings.saturation != 1.0:
         b = frame[..., 0]
         g = frame[..., 1]
         r = frame[..., 2]
+
         gray = config.LUMA_R * r + config.LUMA_G * g + config.LUMA_B * b
-        frame = gray[..., None] + (frame - gray[..., None]) * settings.saturation
+        frame = gray[..., None] + \
+            (frame - gray[..., None]) * settings.saturation
+
     np.clip(frame, 0, config.MAX_CHANNEL_VALUE, out=frame)
+
     return frame.astype(np.uint8)
 
 
 def frame_to_ascii(frame, terminal_width, terminal_height, settings):
     small = scale_frame(frame, terminal_width, terminal_height, settings)
     small = adjust_frame(small, settings)
+    
     out_lines = []
+    
     for y in range(small.shape[0]):
         line_chars = []
+    
         for x in range(small.shape[1]):
             b, g, r = small[y, x]
             gray = config.LUMA_R * r + config.LUMA_G * g + config.LUMA_B * b
+    
             idx = int(gray / config.MAX_CHANNEL_VALUE * (len(config.CHARS) - 1))
             c = config.CHARS[idx]
             line_chars.append(COLOR_CODES[c].format(r=r, g=g, b=b))
